@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>擦除物理学模拟器 (Eraser Physics Simulator)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .select-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        select {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: var(--bg-color);
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* 结果展示区 */
+        #results {
+            display: none;
+            border-top: 2px dashed var(--border);
+            padding-top: 2rem;
+        }
+
+        .result-card {
+            background: var(--bg-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .result-title {
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .visual-box {
+            height: 100px;
+            background-color: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-top: 1rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.5s ease;
+        }
+
+        progress {
+            width: 100%;
+            height: 20px;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+        }
+        
+        progress::-webkit-progress-bar {
+            background-color: #e2e8f0;
+            border-radius: 10px;
+        }
+        progress::-webkit-progress-value {
+            background-color: #ef4444;
+            border-radius: 10px;
+        }
+
+        @media (min-width: 600px) {
+            .control-group {
+                flex-direction: row;
+            }
+            .select-wrapper {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>擦除物理学模拟器</h1>
+    <p class="subtitle">探索媒介、纸张与橡皮之间的物理博弈</p>
+
+    <div class="panel">
+        <div class="control-group">
+            <div class="select-wrapper">
+                <label for="medium">1. 媒介类型 (The Medium)</label>
+                <select id="medium">
+                    <option value="hb">HB 铅笔 (表面微粒)</option>
+                    <option value="charcoal">4B 软炭笔 (松散大量微粒)</option>
+                    <option value="ink">钢笔墨水 (深度渗透)</option>
+                </select>
+            </div>
+
+            <div class="select-wrapper">
+                <label for="paper">2. 纸张类型 (The Paper)</label>
+                <select id="paper">
+                    <option value="copy">标准复印纸 (中等强度/光滑)</option>
+                    <option value="sketch">粗糙素描纸 (高纹理/坑洼)</option>
+                    <option value="tracing">半透明硫酸纸 (极薄/易碎)</option>
+                </select>
+            </div>
+
+            <div class="select-wrapper">
+                <label for="eraser">3. 橡皮类型 (The Eraser)</label>
+                <select id="eraser">
+                    <option value="vinyl">乙烯基/塑料橡皮 (高摩擦/卷屑)</option>
+                    <option value="kneaded">可塑橡皮 (高粘性/无摩擦)</option>
+                    <option value="gum">美术胶橡皮 (极软/易碎成渣)</option>
+                    <option value="sand">粗砂墨水橡皮 (破坏性微磨料)</option>
+                </select>
+            </div>
+        </div>
+
+        <button onclick="runSimulation()">执行擦除物理学模拟</button>
+
+        <div id="results">
+            <div class="result-card">
+                <div class="result-title">👁️ 视觉效果</div>
+                <div id="visualText">...</div>
+                <div id="visualBox" class="visual-box">📄</div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">⚠️ 纸张损伤度</div>
+                <progress id="damageBar" value="0" max="100"></progress>
+                <div id="damageText" style="text-align: right; font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem;">0% (安全)</div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">🔬 物理作用分析</div>
+                <div id="analysisText">...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function runSimulation() {
+            const medium = document.getElementById('medium').value;
+            const paper = document.getElementById('paper').value;
+            const eraser = document.getElementById('eraser').value;
+            
+            let visual = "";
+            let visualEmoji = "";
+            let damage = 0;
+            let damageStatus = "";
+            let analysis = "";
+            let bgColor = "#ffffff";
+
+            // 核心物理交互逻辑判定
+            if (eraser === "sand") {
+                if (paper === "tracing") {
+                    visual = "纸张彻底破裂";
+                    visualEmoji = "🕳️";
+                    damage = 100;
+                    bgColor = "#fee2e2";
+                    analysis = "沙橡皮的粗糙磨料试图刮除纤维，但硫酸纸极薄且脆弱，瞬间被磨穿产生破洞。";
+                } else if (paper === "copy") {
+                    visual = "墨迹清除，表面严重起毛";
+                    visualEmoji = "📄 (粗糙)";
+                    damage = 60;
+                    analysis = "沙橡皮通过破坏性打磨，强行刮掉了吸附着墨水或颜料的纸张表层纤维，造成不可逆的纸张损伤。";
+                } else {
+                    visual = "局部磨损，墨迹变淡";
+                    visualEmoji = "📄 (深坑)";
+                    damage = 40;
+                    analysis = "素描纸较厚，沙橡皮刮掉了一层纤维，但在坑洼处仍有残留。";
+                }
+            } else if (medium === "ink") {
+                visual = "墨迹未动或轻微变淡";
+                visualEmoji = "🖋️ (无变化)";
+                damage = (paper === "tracing" && eraser === "vinyl") ? 30 : 5;
+                analysis = "墨水属于液体媒介，已深度渗入纸张纤维内部并结合。常规非磨料橡皮（无论是摩擦型还是吸附型）均无法触及纤维内部，擦除无效。";
+            } else if (medium === "charcoal" && (eraser === "vinyl" || eraser === "gum")) {
+                visual = "大面积晕染 (Smudge)";
+                visualEmoji = "⬛ (脏污)";
+                bgColor = "#e2e8f0";
+                damage = paper === "tracing" ? 20 : 0;
+                if (eraser === "vinyl") {
+                    analysis = "炭粉极其松散且量大。乙烯基橡皮摩擦力过大，在形成碎屑包裹炭粉之前，就已经把松散的颗粒推拽涂抹到了干净的纸面上，造成灾难性晕染。";
+                } else {
+                    analysis = "美术胶橡皮虽然柔和，但仍需摩擦起效。松散的炭粉在摩擦过程中不可避免地被推移，产生轻度晕染。";
+                }
+            } else if (medium === "charcoal" && eraser === "kneaded") {
+                visual = "干净彻底，无残留";
+                visualEmoji = "✨";
+                damage = 0;
+                analysis = "绝佳组合！高粘性的可塑橡皮通过垂直‘点按’或滚动，直接将松散的炭笔颗粒粘附带走，无水平摩擦，完美保护纸张并清理了深坑中的粉末。";
+            } else if (paper === "tracing" && eraser === "vinyl") {
+                visual = "纸张起皱或撕裂";
+                visualEmoji = "⚡ (撕裂)";
+                damage = 80;
+                bgColor = "#fef08a";
+                analysis = "乙烯基橡皮虽然擦除力强，但对纸张抓地力太大。在极薄的硫酸纸上稍一用力，超过了纸张的抗拉极限，导致撕裂。";
+            } else if (eraser === "gum" && paper === "tracing") {
+                visual = "安全擦除，轻微残留";
+                visualEmoji = "✨";
+                damage = 0;
+                analysis = "美术胶橡皮质地极软，通过牺牲自身（碎裂成渣）来吸收摩擦力，完美保护了脆弱的硫酸纸。";
+            } else if (medium === "hb" && eraser === "vinyl" && (paper === "copy" || paper === "sketch")) {
+                visual = "完美擦除";
+                visualEmoji = "✨";
+                damage = 5;
+                analysis = "最常见的日常场景。乙烯基橡皮摩擦起屑，长条状的碎屑像滚雪球一样完美吸附并带走了停留在表面的铅笔石墨颗粒。";
+            } else {
+                // 默认通用结果
+                visual = "部分擦除";
+                visualEmoji = "📄";
+                damage = eraser === "gum" ? 0 : 10;
+                analysis = "橡皮发挥了基本的物理剥离或吸附作用，去除了表面的部分颜料颗粒。";
+            }
+
+            // 更新 UI
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('visualText').innerText = visual;
+            const box = document.getElementById('visualBox');
+            box.innerText = visualEmoji;
+            box.style.backgroundColor = bgColor;
+            
+            document.getElementById('damageBar').value = damage;
+            
+            if (damage === 0) damageStatus = "0% (绝对安全)";
+            else if (damage < 30) damageStatus = `${damage}% (轻微磨损)`;
+            else if (damage < 70) damageStatus = `${damage}% (严重破坏)`;
+            else damageStatus = `${damage}% (不可逆破损/撕裂)`;
+            
+            document.getElementById('damageText').innerText = damageStatus;
+            document.getElementById('analysisText').innerText = analysis;
+            
+            // 滚动到结果区域
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
